@@ -2,25 +2,143 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8" />
-  <meta http-equiv="refresh" content="0; url=00_DOC_FILE_NAY_TRUOC.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ZVE10-Pico-Recovery-Kit-vi — Hướng dẫn tự cứu Sony ZV-E10</title>
+  <title>ZVE10-Pico-Recovery-Kit-vi — Trang chủ Hướng dẫn Tự Cứu Sony ZV-E10</title>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 680px; margin: 48px auto; padding: 0 20px; line-height: 1.6; color: #0f172a; }
-    .card { border: 1px solid #cbd5e1; border-radius: 12px; padding: 20px 24px; background: #f8fafc; }
-    a.btn { display: inline-block; margin: 8px 8px 0 0; padding: 10px 16px; border-radius: 8px; background: #0f766e; color: #fff; text-decoration: none; font-weight: 600; }
-    a.btn.sec { background: #1e293b; }
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --teal: #0f766e;
+      --teal-dark: #115e59;
+      --blue: #1d4ed8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 16px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .container { max-width: 960px; margin: 0 auto; }
+    .hero {
+      background: linear-gradient(135deg, #0f172a, #1e293b 60%, #134e4a);
+      color: #fff;
+      border-radius: 16px;
+      padding: 26px 28px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+      margin-bottom: 22px;
+    }
+    .hero .badge {
+      display: inline-block;
+      background: rgba(45, 212, 191, 0.18);
+      border: 1px solid rgba(94, 234, 212, 0.35);
+      color: #99f6e4;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 26px; line-height: 1.25; }
+    .hero p { margin: 0; color: #cbd5e1; font-size: 15px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+    }
+    .card h2 { margin: 0 0 10px; font-size: 19px; color: var(--text); }
+    .card p { margin: 0 0 12px; font-size: 14.5px; color: var(--muted); }
+    .card ul { margin: 0 0 18px; padding-left: 18px; font-size: 14px; color: #334155; }
+    .card li { margin-bottom: 5px; }
+    .btn {
+      display: inline-block;
+      text-align: center;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 14.5px;
+      text-decoration: none;
+      color: #fff;
+      background: var(--teal);
+      transition: background 0.15s ease;
+    }
+    .btn:hover { background: var(--teal-dark); }
+    .btn.secondary { background: #1e293b; }
+    .btn.secondary:hover { background: #0f172a; }
+    .footer-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+    .footer-card a { color: var(--blue); font-weight: 600; text-decoration: none; }
+    .footer-card a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>ZVE10-Pico-Recovery-Kit-vi</h1>
-    <p>Đang chuyển hướng tới trang hướng dẫn chi tiết... Nếu trình duyệt không tự chuyển, hãy bấm một trong hai nút dưới đây:</p>
-    <p>
-      <a class="btn" href="00_DOC_FILE_NAY_TRUOC.html">Mở Cẩm nang Cứu Máy (macOS &amp; Windows)</a>
-      <a class="btn sec" href="SO%20DO%20CAM%20DAY%20CHI%20TIET%20-%20RP2040%20-%20JDC%20type%20C.html">Mở Sơ đồ Cắm Dây Tương tác 1:1</a>
-    </p>
-    <p><small>Nguồn tác giả gốc: <a href="https://github.com/dino2048/zv-e10-toolkit">dino2048/zv-e10-toolkit</a> (MIT)</small></p>
+  <div class="container">
+    <div class="hero">
+      <div class="badge">Sony ZV-E10 (Gen 1) • RP2040 BootROM Recovery Kit</div>
+      <h1>Bộ Tự Cứu Sony ZV-E10 Bằng Mạch Pico RP2040</h1>
+      <p>Chọn trang hướng dẫn bạn muốn mở bên dưới (cả hai trang đều chạy tương tác trực tiếp trên trình duyệt):</p>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div>
+          <h2>📘 1. Cẩm nang Tự Cứu Toàn Tập (macOS &amp; Windows)</h2>
+          <p>Dành cho người bắt đầu từ số 0 — hướng dẫn đầy đủ quy trình cứu brick từ lúc mua đồ tới lúc máy ảnh sống lại:</p>
+          <ul>
+            <li>Giải thích nguyên lý &amp; lý do an toàn của mạch Pico RP2040.</li>
+            <li>Danh sách 7 món linh kiện (từ khóa Shopee &amp; mẹo tìm bo 24P bằng ảnh trên Lazada).</li>
+            <li>Cách mở Terminal (macOS) / PowerShell &amp; cài Zadig (Windows).</li>
+            <li>Hướng dẫn chép file <code>.uf2</code> và nút <strong>Sao chép</strong> câu lệnh cho từng tình huống cứu máy.</li>
+          </ul>
+        </div>
+        <a class="btn" href="00_DOC_FILE_NAY_TRUOC.html">Mở Cẩm nang Tự Cứu (Trang chính) →</a>
+      </div>
+
+      <div class="card">
+        <div>
+          <h2>🔌 2. Sơ Đồ Cắm Dây Chi Tiết 1:1 &amp; Vòng Màu Điện Trở</h2>
+          <p>Trang trực quan chuyên sâu về phần cứng để bạn cắm dây không bao giờ nhầm lỗ:</p>
+          <ul>
+            <li>Bấm từng bước (Bước 0 → 5) xem mạch ngầm breadboard 400 lỗ, phóng to/thu nhỏ thoải mái.</li>
+            <li>Click trực tiếp vào từng sợi dây để soi tọa độ chính xác trên Pico V1590 &amp; bo JCD 24P.</li>
+            <li><strong>Sơ đồ nguyên lý mạch</strong> rút gọn (Tab 2).</li>
+            <li><strong>Hình vẽ nhận biết vòng màu điện trở 470Ω &amp; 5.1kΩ</strong> loại 4 vạch &amp; 5 vạch (Tab 3) + Checklist 6 bước (Tab 4).</li>
+          </ul>
+        </div>
+        <a class="btn secondary" href="SO%20DO%20CAM%20DAY%20CHI%20TIET%20-%20RP2040%20-%20JDC%20type%20C.html">Mở Sơ Đồ Cắm Dây Chi Tiết 1:1 →</a>
+      </div>
+    </div>
+
+    <div class="footer-card">
+      <strong>📦 Tải bộ script &amp; firmware (.zip):</strong>
+      <a href="https://github.com/b0ydjk3/ZVE10-Pico-Recovery-Kit-vi" target="_blank" rel="noreferrer">github.com/b0ydjk3/ZVE10-Pico-Recovery-Kit-vi</a>
+      (bấm nút xanh <strong>Code → Download ZIP</strong>) ·
+      <strong>🔗 Nguồn tác giả gốc (MIT):</strong>
+      <a href="https://github.com/dino2048/zv-e10-toolkit" target="_blank" rel="noreferrer">dino2048/zv-e10-toolkit</a> ·
+      <strong>👤 Đóng gói tiếng Việt:</strong> Ha Quang Hung (<a href="https://facebook.com/b0ydjk3" target="_blank" rel="noreferrer">facebook.com/b0ydjk3</a>)
+    </div>
   </div>
 </body>
 </html>
