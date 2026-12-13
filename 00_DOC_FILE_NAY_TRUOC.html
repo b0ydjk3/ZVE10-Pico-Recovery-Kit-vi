@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bộ Tự Cứu Sony ZV-E10 Bằng Pico RP2040 (macOS &amp; Windows)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #059669;
+      --warn-bg: #fffbeb;
+      --warn-border: #f59e0b;
+      --danger-bg: #fef2f2;
+      --danger-border: #ef4444;
+      --info-bg: #eff6ff;
+      --info-border: #3b82f6;
+      --code-bg: #0f172a;
+      --code-fg: #f8fafc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px 72px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    .container { max-width: 1000px; margin: 0 auto; }
+    h1 { font-size: 26px; margin: 0 0 8px; color: #064e3b; }
+    h2 { font-size: 20px; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 2px solid var(--border); color: #0f172a; }
+    h3 { font-size: 16px; margin: 18px 0 8px; color: #065f46; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 22px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .os-switcher {
+      position: sticky; top: 10px; z-index: 20;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      background: #0f172a; color: #f8fafc; border-radius: 12px; padding: 12px 18px; margin-bottom: 18px;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
+    }
+    .os-btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .os-btn {
+      padding: 7px 14px; border-radius: 8px; border: 1px solid #334155;
+      background: #1e293b; color: #cbd5e1; font-weight: 700; font-size: 13.5px; cursor: pointer;
+    }
+    .os-btn.active { background: #10b981; color: #ffffff; border-color: #10b981; }
+    .alert-info { background: var(--info-bg); border-left: 4px solid var(--info-border); padding: 12px 16px; border-radius: 8px; margin: 12px 0; font-size: 14.5px; }
+    .alert-warn { background: var(--warn-bg); border-left: 4px solid var(--warn-border); padding: 12px 16px; border-radius: 8px; margin: 12px 0; font-size: 14.5px; }
+    .alert-danger { background: var(--danger-bg); border-left: 4px solid var(--danger-border); padding: 12px 16px; border-radius: 8px; margin: 12px 0; font-size: 14.5px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.8px; margin: 10px 0; }
+    th, td { border: 1px solid var(--border); padding: 9px 11px; text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; font-weight: 700; }
+    .img-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin: 14px 0; }
+    .img-box { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #fff; text-align: center; }
+    .img-box img { width: 100%; height: 240px; object-fit: contain; background: #f8fafc; display: block; }
+    .img-box div { padding: 8px 10px; font-size: 13px; font-weight: 600; color: var(--muted); border-top: 1px solid var(--border); }
+    .cmd-box {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--code-bg); color: var(--code-fg);
+      padding: 11px 14px; border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.6px;
+      overflow-x: auto; margin: 8px 0 12px;
+    }
+    .cmd-box span { white-space: pre-wrap; word-break: break-all; }
+    .copy-btn {
+      flex-shrink: 0; background: #10b981; color: #fff; border: none; border-radius: 6px;
+      padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .copy-btn:hover { background: #059669; }
+    .check-list { list-style: none; padding: 0; margin: 8px 0; }
+    .check-list li { padding: 7px 0; display: flex; align-items: flex-start; gap: 10px; font-size: 14.5px; border-bottom: 1px dashed #f1f5f9; }
+    .check-list input[type="checkbox"] { width: 18px; height: 18px; margin-top: 4px; accent-color: var(--primary); cursor: pointer; flex-shrink: 0; }
+    .step-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .tab-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tab-btn { padding: 6px 11px; border-radius: 7px; border: 1px solid var(--border); background: #fff; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .nav-btn { padding: 6px 12px; border-radius: 7px; border: 1px solid var(--border); background: #0f172a; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .nav-btn:disabled { opacity: 0.35; cursor: default; }
+    .banner { background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; padding: 10px 14px; font-size: 14px; margin-bottom: 10px; }
+    code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 13px; font-weight: 600; }
+    pre.ascii { background: #f8fafc; border: 1px solid var(--border); padding: 10px 14px; border-radius: 8px; font-size: 13px; overflow-x: auto; }
+    .win-only { display: none; }
+    body.os-win .mac-only { display: none; }
+    body.os-win .win-only { display: block; }
+    @keyframes pulseRing {
+      0% { r: 5.5; opacity: 1; stroke-width: 2.5; }
+      100% { r: 12.5; opacity: 0; stroke-width: 1; }
+    }
+    .target-pulse { animation: pulseRing 1.35s cubic-bezier(0.2, 0.8, 0.4, 1) infinite; }
+  </style>
+</head>
+<body class="os-mac">
+  <div class="container">
+    <h1>📘 Bộ Tự Cứu Sony ZV-E10 (Gen 1) Bằng Mạch Pico RP2040</h1>
+    <div class="card" style="background:#f0fdf4; border-color:#86efac; padding:14px 18px; margin-bottom:14px;">
+      <div style="font-size:14.5px;">
+        <strong>👤 Bản Tiếng Việt, tổng hợp &amp; đóng gói bộ tự cứu đa nền tảng (macOS &amp; Windows):</strong>
+        <strong>Ha Quang Hung</strong> — <a href="https://facebook.com/b0ydjk3" target="_blank" rel="noreferrer"><strong>https://facebook.com/b0ydjk3</strong></a>
+      </div>
+      <div style="font-size:13.5px; color:#334155; margin-top:6px;">
+        <strong>🔗 Nguồn tác giả &amp; mã nguồn gốc (Upstream):</strong><br/>
+        • Bộ công cụ BootROM / Fastboot gốc cho Sony ZV-E10: <a href="https://github.com/dino2048/zv-e10-toolkit" target="_blank" rel="noreferrer"><strong>github.com/dino2048/zv-e10-toolkit</strong></a> (tác giả <strong>dino2048</strong> — MIT License)<br/>
+        • Kế thừa nền tảng nghiên cứu từ: <a href="https://github.com/DavidBuchanan314/ILCE-7M4-RE" target="_blank" rel="noreferrer">DavidBuchanan314/ILCE-7M4-RE</a> (stage1/stage2 USB/SDHCI), <a href="https://github.com/cokeenet/zve10-qemu" target="_blank" rel="noreferrer">cokeenet/zve10-qemu</a> (giao thức UART &amp; bản đồ phân vùng), <a href="https://github.com/xyzhangxin/sony-a6700-powerful" target="_blank" rel="noreferrer">xyzhangxin/sony-a6700-powerful</a> (tham khảo Pico/CC) và <a href="https://github.com/ma1co/Sony-PMCA-RE" target="_blank" rel="noreferrer">ma1co/Sony-PMCA-RE</a>.<br/>
+        • Kho plugin liên quan (dùng bản <code>prebuilt</code> chuẩn nếu muốn cài sau khi cứu): <a href="https://github.com/nolan2628/ZVE10-Plugin" target="_blank" rel="noreferrer">github.com/nolan2628/ZVE10-Plugin</a>
+      </div>
+    </div>
+    <div class="alert-info">
+      <strong>Dành cho người chưa biết lập trình hay mạch điện (đã cứu sống thành công máy thật Sony ZV-E10 FW 2.03 chỉ trong 2 phút):</strong> Bộ kit này chỉ dùng <strong>câu lệnh sao chép–dán trực tiếp</strong> (không tạo file tự chạy <code>.command</code> / <code>.cmd</code> / <code>.bat</code> để bạn dễ kiểm soát và an toàn tuyệt đối trên cả <strong>macOS</strong> lẫn <strong>Windows</strong>). Mọi thao tác đọc/sửa phân vùng <code>nflasha2</code> chạy bằng Python thuần không cần gắn ổ ảo, tự sao lưu trước khi ghi và kiểm chứng <code>SHA-256</code> từng byte.
+    </div>
+
+    <!-- GIẢI THÍCH NGUYÊN LÝ & AN TOÀN -->
+    <div class="card">
+      <h2>🛡️ Tại sao PHẢI dùng mạch Pico ngoài &amp; tại sao mạch này CỨU ĐƯỢC máy an toàn?</h2>
+      <p>Nếu bạn đang thắc mắc <em>"Tại sao không cắm thẳng cáp USB từ máy tính sang máy ảnh cho nhanh?"</em> hay <em>"Cắm mấy sợi dây vào cổng USB-C máy ảnh có sợ chập cháy hay hỏng thêm không?"</em> — hãy đọc 2 phần giải thích ngắn dưới đây dựa đúng theo tài liệu kỹ thuật của tác giả gốc <code>dino2048</code> để yên tâm 100% trước khi làm:</p>
+
+      <h3>1. Tại sao bắt buộc phải dùng mạch Pico RP2040 + bo USB-C 24P?</h3>
+      <ul class="check-list">
+        <li><span>🔹 <strong>Cáp USB thường bị "mù" khi máy đã brick:</strong> Cổng USB bình thường (<code>054C:0D95</code>) chỉ xuất hiện khi hệ điều hành Linux bên trong máy ảnh đã khởi động thành công. Khi máy bị kẹt khởi động (đen màn hình), Linux chưa chạy tới bước mở USB nên máy tính cắm cáp thẳng sẽ không thấy gì cả.</span></li>
+        <li><span>🔹 <strong>Đánh thức "cửa hậu BootROM" nằm cứng trong chip Sony CXD90045:</strong> Ngay cả khi Linux chết, bên trong con chip xử lý Sony vẫn luôn có một đoạn mã gốc bất biến từ nhà máy gọi là <strong>BootROM</strong> (chạy trước cả Linux lẫn ổ nhớ eMMC). Tuy nhiên, để mở BootROM qua cổng USB-C, máy ảnh đòi hỏi đúng 3 tín hiệu điện thô mà cổng USB máy tính bình thường không thể tự phát ra được:</span></li>
+      </ul>
+      <div class="alert-info" style="margin-top:4px;">
+        1) Kéo chân <code>CC1/CC2</code> xuống <code>GND</code> qua điện trở <strong><code>5.1kΩ</code></strong> để báo máy ảnh kích hoạt giao tiếp USB-C.<br/>
+        2) Bắn xung Reset cực ngắn (<code>10 µs</code>) qua điện trở bảo vệ <strong><code>470Ω</code></strong> vào chân <code>D+</code> (<code>GP27</code>) để chip vừa khởi động lại đã dừng chờ lệnh.<br/>
+        3) Bơm đoạn mã mở khóa <code>stage1.bin</code> qua chân <code>D-</code> (<code>GP28</code>) ở chế độ <strong><code>Open-Drain</code></strong> (chỉ kéo xuống <code>0V</code> hoặc thả nổi theo đúng chuẩn phần cứng của máy ảnh, không đẩy điện áp cưỡng bức).<br/>
+        👉 <strong>Mạch Pico RP2040</strong> làm đúng nhiệm vụ "phiên dịch viên" rẻ tiền (~80k) phát chính xác chuỗi tín hiệu đó, còn <strong>bo USB-C 24P</strong> chỉ là giắc cắm đưa các chân <code>D+</code>, <code>D-</code>, <code>CC1</code>, <code>CC2</code> ẩn sâu trong cổng Type-C ra ngoài cho bạn cắm dây bằng tay — <strong>không phải tháo mở vỏ máy ảnh hay hàn chích lên bo mạch chủ!</strong>
+      </div>
+
+      <h3>2. Tại sao mạch này DÙNG ĐƯỢC thật và AN TOÀN cho máy ảnh?</h3>
+      <ul class="check-list">
+        <li><span>✅ <strong>An toàn về điện phần cứng:</strong> Firmware <code>zve10_uart_od</code> chạy hoàn toàn ở chế độ <code>Open-Drain</code> (tuyệt đối không dùng push-pull 3.3V); đường Reset có điện trở <code>470Ω</code> giới hạn dòng; chân nguồn <code>VBUS</code> chỉ lấy đúng <code>5V</code> chuẩn USB từ máy tính (y hệt lúc bạn cắm cáp sạc cho ZV-E10 hằng ngày, không hề có 2 nguồn 5V đụng nhau).</span></li>
+        <li><span>✅ <strong>Bước kích Stage 1 CHỈ NẰM TRÊN RAM:</strong> Cả <code>stage1.bin</code> (7.6 KB) và <code>stage2-flash.bin</code> (10.2 KB) chỉ chạy tạm trong bộ nhớ RAM (rút pin ra là biến mất sạch sẽ), <strong>không hề ghi vào ổ nhớ eMMC hay bootloader</strong> nên bước dò dây &amp; mở khóa hoàn toàn vô hại.</span></li>
+        <li><span>✅ <strong>Cơ chế bảo vệ 3 lớp khi ghi lại dữ liệu:</strong> Tool chỉ mở đúng cổng Fastboot cho phép sửa 16 phân vùng người dùng, <strong>khóa cứng cấm ghi đè <code>boot0/boot1</code> (<code>nflashaB0/B1</code>)</strong>, luôn <strong>sao lưu 2 lần khớp SHA-256</strong> bản lỗi cũ ra máy tính trước khi sửa, và <strong>đọc ngược từng byte đối chiếu SHA-256 100%</strong> sau khi ghi xong mới cho khởi động lại.</span></li>
+      </ul>
+    </div>
+
+    <div class="os-switcher">
+      <div><strong>🖥️ Chọn hệ điều hành bạn đang dùng:</strong> Toàn bộ câu lệnh bên dưới sẽ tự đổi theo máy của bạn</div>
+      <div class="os-btn-group">
+        <button id="os-mac-btn" class="os-btn active" type="button" onclick="setOS('mac')">macOS (Terminal / zsh)</button>
+        <button id="os-win-btn" class="os-btn" type="button" onclick="setOS('win')">Windows 10/11 (PowerShell)</button>
+      </div>
+    </div>
+
+    <!-- GIAI ĐOẠN 0 -->
+    <div class="card">
+      <h2>Giai đoạn 0: Mở cửa sổ lệnh &amp; Chuẩn bị môi trường Python (làm 1 lần duy nhất)</h2>
+      <div class="mac-only">
+        <p><strong>1. Cách mở Terminal NGAY BÊN TRONG thư mục vừa giải nén (dù bạn để ở Desktop hay Downloads):</strong></p>
+        <ul class="check-list">
+          <li><span>🔹 <strong>Cách 1 (Chuột phải):</strong> Bấm chuột phải vào thư mục <code>ZVE10-Pico-Recovery-Kit</code> → chọn <strong>Dịch vụ (Services) → New Terminal at Folder</strong>.</span></li>
+          <li><span>🔹 <strong>Cách 2 (Kéo thả):</strong> Mở ứng dụng <strong>Terminal</strong> (bấm <code>Command + Space</code>, gõ <code>Terminal</code>, bấm Enter) → gõ chữ <code>cd </code> (có 1 dấu cách) rồi <strong>kéo thả thư mục</strong> <code>ZVE10-Pico-Recovery-Kit</code> vào cửa sổ Terminal → bấm <code>Enter</code>.</span></li>
+        </ul>
+        <p><strong>2. Cài sẵn thư viện USB/Serial (chạy đúng 1 lệnh này ngay tại cửa sổ Terminal vừa mở):</strong></p>
+        <div class="cmd-box">
+          <span class="os-cmd" data-mac="python3 -m venv .venv &amp;&amp; ./.venv/bin/pip install -r requirements.txt" data-win=""></span>
+          <button class="copy-btn" onclick="copyFromBox(this)">Sao chép</button>
+        </div>
+      </div>
+      <div class="win-only">
+        <p><strong>1. Cài Python (nếu máy chưa có — mất 1 phút):</strong></p>
+        <ul class="check-list">
+          <li><span>🔹 Tải bản mới nhất tại <a href="https://www.python.org/downloads/" target="_blank" rel="noreferrer">python.org/downloads</a> → mở file cài <code>.exe</code> lên.</span></li>
+          <li><span>⚠️ <strong>QUAN TRỌNG NHẤT:</strong> Ở màn hình cài đặt đầu tiên, <strong>BẮT BUỘC tích vào ô <code>Add python.exe to PATH</code> ở dưới cùng</strong> rồi mới bấm <em>Install Now</em>! (Nếu quên tích ô này thì mở PowerShell gõ lệnh sẽ báo không tìm thấy Python).</span></li>
+        </ul>
+
+        <p><strong>2. Cách mở PowerShell NGAY TRONG thư mục vừa giải nén (KHÔNG cần gõ lệnh <code>cd</code>!):</strong></p>
+        <ul class="check-list">
+          <li><span>🔹 <strong>Cách 1 (Dễ nhất cho mọi Windows 10 &amp; 11):</strong> Mở thư mục <code>ZVE10-Pico-Recovery-Kit</code> bằng File Explorer → <strong>nhấp chuột vào thanh địa chỉ ở phía trên cùng</strong> (chỗ hiện đường dẫn thư mục) → gõ đúng 1 chữ <strong><code>powershell</code></strong> → bấm phím <strong><code>Enter</code></strong>.</span></li>
+          <li><span>🔹 <strong>Cách 2 (Windows 11):</strong> Bấm chuột phải vào khoảng trắng bên trong thư mục → chọn <strong><code>Open in Terminal</code></strong> (Windows 10: giữ phím <code>Shift</code> + chuột phải → <em>Open PowerShell window here</em>).</span></li>
+          <li><span>💡 <strong>Mẹo dán lệnh nhanh vào PowerShell:</strong> Bấm nút <strong>Sao chép</strong> ở trang web này → quay sang cửa sổ PowerShell xanh/đen → <strong>bấm Chuột Phải 1 cái</strong> (hoặc nhấn <code>Ctrl + V</code>) → bấm <strong><code>Enter</code></strong>!</span></li>
+        </ul>
+
+        <p><strong>3. Cài thư viện USB/Serial (dán lệnh này vào cửa sổ PowerShell vừa mở &amp; bấm Enter):</strong></p>
+        <div class="cmd-box">
+          <span class="os-cmd" data-mac="" data-win="py -3 -m venv .venv; .\.venv\Scripts\pip install -r requirements.txt"></span>
+          <button class="copy-btn" onclick="copyFromBox(this)">Sao chép</button>
+        </div>
+        <p style="font-size:13px; color:var(--muted);"><em>(Mẹo: nếu gõ <code>py -3</code> báo lỗi không nhận lệnh, hãy thử thay <code>py -3</code> bằng <code>python</code>. Nếu thấy lỗi đỏ quyền chạy script, dùng <code>.\.venv\Scripts\python.exe</code> là chạy thẳng không cần <code>activate</code>).</em></p>
+
+        <div class="alert-warn">
+          <strong>⚠️ 4. Hướng dẫn cài Driver Zadig trên Windows (BẮT BUỘC để bước sửa máy nhận USB ZV-E10):</strong><br/>
+          • Tải sẵn phần mềm <a href="https://zadig.akeo.ie/" target="_blank" rel="noreferrer"><strong>Zadig</strong></a> (file chạy thẳng, không cần cài).<br/>
+          • <strong>Lưu ý về cổng COM của Pico (bước <code>inject_stage1.py</code>):</strong> Khi cắm Pico (không giữ BOOTSEL), Windows tự nhận là <code>USB Serial Device (COMx)</code> — <strong>KHÔNG chạy Zadig đè lên Pico!</strong> Nếu script không tự nhận cổng, bấm <code>Win + X</code> → chọn <strong>Device Manager</strong> → mở mục <strong>Ports (COM &amp; LPT)</strong> xem Pico đang là số mấy (ví dụ <code>COM5</code>) rồi thêm <code>--port COM5</code> vào sau lệnh.<br/>
+          • <strong>Cài Zadig cho Fastboot của ZV-E10 (làm lúc đã kích Stage 1 xong và cắm cáp USB-C thường sang máy ảnh):</strong> Chuột phải vào file Zadig chọn <em>Run as administrator</em> → menu <strong>Options → tích <code>List All Devices</code></strong> → trong danh sách chọn đúng thiết bị có USB ID là <strong><code>18D1  4EE0</code></strong> (thường hiện tên <em>Android</em> hoặc <em>ZVE10-fastboot</em>) → ở ô mũi tên đích chọn <strong><code>libusbK</code></strong> (hoặc <code>WinUSB</code>) → bấm <strong>Replace Driver</strong> chờ ~15 giây báo thành công!
+        </div>
+      </div>
+    </div>
+
+    <!-- GIAI ĐOẠN 1 -->
+    <div class="card">
+      <h2>Giai đoạn 1: Mua ĐÚNG 7 món linh kiện (Shopee + Mẹo tìm mạch 24P trên Lazada, tổng ~150k – 250k)</h2>
+      <div class="alert-info">
+        <strong>🛒 Kinh nghiệm tìm mua đồ nhanh &amp; đúng ngay lần đầu:</strong><br/>
+        • <strong>Các món 1, 3, 4, 5, 6, 7:</strong> Tìm mua rất dễ và rẻ trên <strong>Shopee</strong> (chọn cùng 1–2 shop bán linh kiện Arduino/điện tử tại Hà Nội/TP.HCM cho đỡ tốn phí ship). Nhớ mua thêm hoặc chuẩn bị sẵn <strong>1 sợi cáp USB-C truyền dữ liệu tốt</strong> (cắm từ máy tính sang Pico và máy ảnh — tránh cáp chỉ sạc 2 dây!).<br/>
+        • <strong>Riêng món số 2 (Mạch ra chân USB Type-C ĐỰC 24P — <code>JCD</code>):</strong> Món này trên Shopee thỉnh thoảng bị hết bản đã hàn sẵn chân hoặc khó tìm theo chữ. Nếu tìm Shopee không thấy, hãy <strong>lưu tấm ảnh <code>images/jcd_typec_male.jpg</code> ngay bên dưới</strong> rồi mở app <strong>Lazada</strong> → bấm biểu tượng <strong>Máy ảnh (Tìm kiếm bằng hình ảnh)</strong> tải ảnh đó lên là ra hàng loạt shop bán đúng y bo <code>Type-C Male Double row straight needle</code>!
+      </div>
+      <table>
+        <thead>
+          <tr><th>STT</th><th>Tên thiết bị &amp; giá tham khảo</th><th>Tìm mua ở đâu &amp; Từ khóa</th><th>Phân loại BẮT BUỘC chọn</th><th>Tránh mua nhầm</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1</strong></td>
+            <td><strong>Mạch Raspberry Pi Pico (RP2040, 40 chân)</strong><br/><small>(~65k – 110k)</small></td>
+            <td><strong>Shopee:</strong> <code>Raspberry Pi Pico Type-C hàn sẵn chân</code></td>
+            <td><strong>Đã hàn sẵn 2 hàng chân</strong> (20 chân mỗi bên = 40 chân), cổng <strong>USB Type-C</strong></td>
+            <td>Tránh bản chưa hàn chân hoặc bản lạ 44 chân; tránh bản microUSB nếu bạn không có sẵn cáp microUSB truyền data</td>
+          </tr>
+          <tr>
+            <td><strong>2</strong></td>
+            <td><strong>Mạch ra chân USB Type-C ĐỰC 24 chân (<code>JCD</code>)</strong><br/><small>(~15k – 35k)</small></td>
+            <td><strong>Shopee / Lazada (Tìm bằng hình ảnh <code>jcd_typec_male.jpg</code>):</strong> <code>JCD Type-C Male 24P</code> hoặc <code>USB Type C đực 24P</code></td>
+            <td><strong>Đầu ĐỰC (lồi ra) đã hàn sẵn 2 hàng chân thẳng</strong> (chữ <code>TYPE-C 公头</code>, 13 chân mỗi hàng)</td>
+            <td>Tránh <strong>Đầu Cái</strong> (lỗ rỗng) và tránh loại bo 24 lỗ đồng rỗng chưa hàn chân (nếu lỡ chỉ có loại lỗ rỗng thì mua kèm 1 thanh <em>Header đực 2.54mm</em> ra tiệm điện tử nhờ chấm hàn giúp)</td>
+          </tr>
+          <tr>
+            <td><strong>3</strong></td>
+            <td><strong>Bảng cắm Breadboard 400 lỗ</strong><br/><small>(~15k – 25k)</small></td>
+            <td><strong>Shopee:</strong> <code>Breadboard 400 lỗ</code> hoặc <code>Test board 400 lỗ</code></td>
+            <td>Tấm nhựa trắng <strong>400 lỗ</strong> đánh số <code>1..30</code>, có 2 đường nguồn Đỏ (<code>+</code>) và Xanh (<code>-</code>)</td>
+            <td>Không cần loại dài 830 lỗ; tránh loại mini 170 lỗ (không đủ cắm Pico)</td>
+          </tr>
+          <tr>
+            <td><strong>4</strong></td>
+            <td><strong>Dây cắm Dupont ĐỰC – CÁI</strong><br/><small>(~12k – 20k / tép 40 sợi)</small></td>
+            <td><strong>Shopee:</strong> <code>Dây cắm breadboard đực cái 20cm</code></td>
+            <td>1 tép <strong>Đực – Cái</strong> (1 đầu kim nhọn + 1 đầu lỗ vuông nhựa đen, dùng 6 sợi)</td>
+            <td>Nhớ mua thêm cả loại Đực–Đực ở mục 5</td>
+          </tr>
+          <tr>
+            <td><strong>5</strong></td>
+            <td><strong>Dây cắm Dupont ĐỰC – ĐỰC</strong><br/><small>(~12k – 20k / tép 40 sợi)</small></td>
+            <td><strong>Shopee:</strong> <code>Dây cắm breadboard đực đực 10cm</code> (hoặc 20cm)</td>
+            <td>1 tép <strong>Đực – Đực</strong> (cả 2 đầu đều là kim nhọn, dùng 3 sợi)</td>
+            <td>Không mua loại Cái–Cái</td>
+          </tr>
+          <tr>
+            <td><strong>6</strong></td>
+            <td><strong>Điện trở <code>470Ω</code></strong><br/><small>(~3k – 5k / túi 10–20 con)</small></td>
+            <td><strong>Shopee:</strong> <code>Điện trở 470R 1/4W</code></td>
+            <td>Trị số <strong><code>470R</code></strong> (<code>470 Ohm</code>), loại chân kim (dùng 1 con)</td>
+            <td>Tránh nhầm <code>4.7K</code> (4K7) hay <code>47R</code></td>
+          </tr>
+          <tr>
+            <td><strong>7</strong></td>
+            <td><strong>Điện trở <code>5.1kΩ</code></strong><br/><small>(~3k – 5k / túi 10–20 con)</small></td>
+            <td><strong>Shopee:</strong> <code>Điện trở 5.1K 1/4W</code></td>
+            <td>Trị số <strong><code>5.1K</code></strong> (<code>5K1</code>), loại chân kim (dùng 1 con)</td>
+            <td>Tránh nhầm <code>51K</code> hay <code>510R</code></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="img-grid">
+        <div class="img-box">
+          <img src="./images/jcd_typec_male.jpg" alt="JCD Type-C Male 24P" />
+          <div>Mẫu #1 để tìm bằng ảnh trên Lazada/Shopee: JCD Type-C Male 24P (hàn sẵn 2 hàng chân)</div>
+        </div>
+        <div class="img-box">
+          <img src="./images/24-pin-usbc.webp" alt="Bo USB-C 24P chuẩn hai hàng chân" />
+          <div>Mẫu #2 bo ra chân USB-C Đực 24P (ảnh từ kho gốc dino2048)</div>
+        </div>
+        <div class="img-box">
+          <img src="./images/breadboard.jpg" alt="Breadboard 400 lỗ" />
+          <div>Bảng cắm Breadboard 400 lỗ chuẩn (hàng <code>a-e</code> tách biệt <code>f-j</code>)</div>
+        </div>
+        <div class="img-box">
+          <img src="./images/jump_key.jpg" alt="Dây cắm Dupont và nút nhấn" />
+          <div>Dây cắm Dupont nhiều màu (màu dây không ảnh hưởng tới tín hiệu điện)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GIAI ĐOẠN 2 & 3 -->
+    <div class="card">
+      <h2>Giai đoạn 2: Sơ đồ cắm dây 1:1 (Tương tác từng bước, không cần biết mạch điện)</h2>
+      <div class="alert-warn">
+        <strong>⚠️ Lưu ý trước khi cắm:</strong> Lúc đang cắm dây, <strong>chưa cắm cáp USB vào máy tính hay máy ảnh</strong>. Cắm mạch Pico RP2040 vào giữa Breadboard (chân hàng trên ở <code>1g..20g</code>, chân hàng dưới ở <code>1b..20b</code>, đầu USB quay sang trái). Mạch xanh <code>JCD Type-C</code> <strong>để rời bên ngoài cạnh phải bảng</strong>.
+      </div>
+
+      <div class="step-bar">
+        <div id="step-tabs" class="tab-group"></div>
+        <div style="display:flex; gap:6px;">
+          <button id="btn-prev" class="nav-btn" type="button">◀ Trước</button>
+          <button id="btn-next" class="nav-btn" type="button">Tiếp ▶</button>
+        </div>
+      </div>
+      <div id="step-banner" class="banner"></div>
+      <div style="overflow-x:auto; border:1px solid var(--border); border-radius:10px; padding:8px; background:#fff;">
+        <svg id="wiring-svg" viewBox="0 0 884 286" style="width:100%; min-width:690px; height:auto; display:block;"></svg>
+      </div>
+
+      <h3>Bảng tóm tắt nối chân chuẩn (nếu bạn dùng bo 24P hãng khác hoặc kiểm tra chéo):</h3>
+      <table>
+        <thead>
+          <tr><th>Chân trên Pico RP2040</th><th>Qua linh kiện</th><th>Nối vào chân mạch Type-C 24P đực</th><th>Ghi chú an toàn</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>VBUS</code> (<code>5V</code> — lỗ <code>1h</code>)</td><td>Nối thẳng (qua dải Đỏ <code>+</code>)</td><td><code>VBUS / VCC</code> (1 trong các chân <code>A4/A9/B4/B9</code>)</td><td>Chỉ dùng 1 chân VCC là đủ</td></tr>
+          <tr><td><code>GND</code> (lỗ <code>3h</code>)</td><td>Nối thẳng (qua dải Xanh <code>-</code>)</td><td><code>GND</code> (1 trong các chân <code>A1/A12/B1/B12</code>)</td><td><strong>TUYỆT ĐỐI KHÔNG cắm vào <code>SGND</code>!</strong></td></tr>
+          <tr><td><code>GP28</code> (lỗ <code>7h</code>)</td><td>Nối thẳng <em>(hoặc trở 470Ω tùy chọn)</em></td><td><code>D-</code> (<code>A7</code> — nếu không ăn thử <code>B7</code>)</td><td>Không đảo chéo với <code>GP27</code></td></tr>
+          <tr><td><code>GP27</code> (lỗ <code>9h</code>)</td><td><strong>Bắt buộc qua trở <code>470Ω</code></strong></td><td><code>D+</code> (<code>A6</code> — nếu không ăn thử <code>B6</code>)</td><td>Chân bắn xung Reset BootROM</td></tr>
+          <tr><td>Cột <code>28</code> → dải Xanh <code>-</code> (<code>GND</code>)</td><td><strong>Qua trở <code>5.1kΩ</code> về <code>GND</code></strong></td><td>Nối chung cả <code>CC1 (A5)</code> và <code>CC2 (B5)</code></td><td>Đặt máy ảnh về chế độ nhận USB host</td></tr>
+        </tbody>
+      </table>
+      <div class="img-grid">
+        <div class="img-box">
+          <img src="./images/hardware.png" alt="Ảnh thực tế cắm dây gốc" />
+          <div>Ảnh chụp thực tế sau khi cắm xong (tham khảo bố trí của tác giả dino2048)</div>
+        </div>
+        <div class="img-box">
+          <img src="./images/pico-r3-pinout.svg" alt="Sơ đồ chân Raspberry Pi Pico RP2040" />
+          <div>Sơ đồ đầy đủ 40 chân Raspberry Pi Pico RP2040 (đối chiếu <code>VBUS</code>, <code>GND</code>, <code>GP27</code>, <code>GP28</code>)</div>
+        </div>
+      </div>
+      <div class="alert-info">
+        <strong>💡 Mẹo xử lý lỗi phần cứng hay gặp nhất trên bo <code>24P</code> (từ tài liệu <code>beginner-assembly.md</code> của tác giả gốc):</strong><br/>
+        1) Trên nhiều bo 24P giá rẻ, <strong>4 chân <code>GND</code> (<code>A1</code>, <code>A12</code>, <code>B1</code>, <code>B12</code>) không nối thông nhau sẵn</strong>! Nếu kích không ăn, hãy lần lượt đổi dây <code>GND</code> qua 4 chân này — <strong>tránh chân <code>SGND</code> ngoài rìa</strong>.<br/>
+        2) Nếu cặp <code>A6/A7</code> không nhận, hãy dùng cặp <strong><code>B6/B7</code></strong> hoặc rút đầu 24P ở máy ảnh ra <strong>lật ngược 180° cắm lại</strong>.<br/>
+        3) Nếu nguồn chập chờn, thử đổi dây <code>VCC</code> qua các chân còn lại (<code>A4</code>, <code>A9</code>, <code>B4</code>, <code>B9</code>).
+      </div>
+    </div>
+
+    <!-- GIAI ĐOẠN 3 (NẠP UF2) -->
+    <div class="card">
+      <h2>Giai đoạn 3: Chép firmware Open-Drain vào Pico RP2040 (5 giây, đã biên dịch sẵn)</h2>
+      <p>Bộ công cụ đã kèm sẵn file firmware chuẩn <code>zve10_uart_od v15</code> tại <code>firmware/zve10_pico_od_reset.uf2</code> (chế độ <code>Open-Drain</code> an toàn, không dùng điện áp đẩy push-pull 3.3V).</p>
+      <ul class="check-list">
+        <li><input type="checkbox" /> <span><strong>Bước 1:</strong> Nhấn giữ nút trắng <strong><code>BOOTSEL</code></strong> trên lưng Pico → cắm cáp USB-C dữ liệu từ máy tính vào Pico → thả tay ra.</span></li>
+        <li><input type="checkbox" /> <span><strong>Bước 2:</strong> Máy tính hiện lên ổ đĩa tên <strong><code>RPI-RP2</code></strong>. Kéo thả file <strong><code>firmware/zve10_pico_od_reset.uf2</code></strong> vào ổ <code>RPI-RP2</code>. Ổ đĩa tự biến mất sau 2 giây là Pico đã lưu vĩnh viễn firmware (không cần làm lại bước này về sau).</span></li>
+      </ul>
+    </div>
+
+    <!-- GIAI ĐOẠN 4 (CÁC TRƯỜNG HỢP CỨU) -->
+    <div class="card">
+      <h2>Giai đoạn 4: Chọn ĐÚNG PHƯƠNG ÁN CỨU cho tình trạng máy ảnh của bạn</h2>
+      <p>Sơ đồ đấu nối dùng chung cho mọi ca cứu bằng Pico:</p>
+      <pre class="ascii">NỬA ĐẦU (Mở khóa BootROM — dùng inject_stage1.py):
+  [Máy tính] ══(cáp USB-C)══▶ [Pico RP2040] ──(Breadboard &amp; dây)──▶ [Mạch 24P] ══▶ [ZV-E10 (Pin đầy, ON)]
+
+NỬA SAU (Sửa / Sao lưu / Nạp lại — đổi sang cáp USB-C thường trong 25–30 giây):
+  [Máy tính] ══════════════(1 sợi cáp USB-C thường cắm thẳng)══════════════▶ [ZV-E10]</pre>
+
+      <div class="alert-info">
+        <strong>🔴 Cách đọc tín hiệu ĐÈN ĐỎ DƯỚI ĐÁY MÁY ẢNH khi kích Stage 1 (theo <code>hardware.md</code> &amp; <code>long-session.md</code> của tác giả gốc):</strong><br/>
+        • <strong>Nháy 1 nhịp dài <code>0.4 giây</code>:</strong> Đã nạp sống <code>stage1.bin</code> vào RAM thành công!<br/>
+        • <strong>Sau đó chớp ngắn đều mỗi <code>2 giây</code> 1 cái:</strong> Máy ảnh đã khởi tạo xong USB Fastboot (<code>18D1:4EE0</code>) và đang đợi bạn rút đầu 24P để cắm cáp USB-C thường từ máy tính vào (cửa sổ <strong>25–30 giây</strong>).<br/>
+        • <strong>Nếu chỉ nháy vài nhịp ngắn rồi dừng hẳn ở nhịp thứ <code>N</code>:</strong> Bị kẹt ở bước USB clock / DWC3 / EP0 (thường do tiếp xúc dây 24P hoặc nguồn yếu).<br/>
+        • <strong>Lưu ý bình thường (<code>VBUS back-feed</code>):</strong> Khi đổi cáp, mạch Pico có thể tạm rớt khỏi máy tính do hồi điện nhẹ qua VBUS — hoàn toàn không ảnh hưởng gì tới <code>stage1</code> đang chạy trong RAM máy ảnh! Và khi <code>stage2-flash.bin</code> đã nạp vào RAM, nó tự gửi lệnh giữ nguồn (Darwin <code>0x16</code>) nên kết nối Fastboot giữ bền không bị tự tắt sau 4 phút.
+      </div>
+
+      <h3>🟢 Trường hợp 0: Kiểm tra dây an toàn trước khi cứu &amp; cách thoát Stage 1 không cần tháo pin</h3>
+      <p>Chạy lệnh này lần đầu sau khi nối mạch 24P vào ZV-E10 (pin đầy, công tắc <code>ON</code>) để kiểm tra Pico chuẩn <code>zve10_uart_od 15</code> và đường <code>D-</code> (<code>GP28</code>) đã thấy mức điện chờ <code>level=1</code> (<strong>0% ghi RAM/eMMC</strong>). Ngoài ra, nếu bạn đã kích Stage 1 nhưng đổi ý muốn thoát về bình thường <em>mà không cần tháo pin</em>, chỉ cần chạy lại chính lệnh này để bắn 1 xung Reset &amp; tắt sóng:</p>
+      <div class="cmd-box">
+        <span class="os-cmd"
+          data-mac="./.venv/bin/python scripts/test_pico_reset.py"
+          data-win=".\.venv\Scripts\python.exe scripts/test_pico_reset.py"></span>
+        <button class="copy-btn" onclick="copyFromBox(this)">Sao chép</button>
+      </div>
+
+      <h3>🔧 Trường hợp 1 (Phổ biến nhất): Brick đen màn hình sau khi cài <code>ZVE10-Plugin</code> (bật lên đèn đỏ đáy chớp 1 nhát rồi tắt, mất USB)</h3>
+      <p>Kẹt ở phân vùng cấu hình <code>nflasha2</code> (<code>/setting</code>: <code>dmode=3p</code>, <code>preload</code>, hoặc <code>warm.mode=0</code>). Bộ script tự sao lưu 2 lần <code>nflasha2</code> về <code>backups/</code>, sửa đúng 3 file khởi động, chia 40 gói nạp và đọc ngược đối chiếu SHA-256 100%.</p>
+      <div class="alert-info">
+        <strong>📄 Về file <code>kemco.txt</code> khi khôi phục <code>nflasha2</code>:</strong><br/>
+        • Mặc định <code>recover_nflasha2.py</code> tự đọc đúng file <code>kemco.txt</code> đang có trong máy ảnh của bạn và chỉ đổi <code>warm.mode</code> về <code>2</code> (tương thích an toàn cả FW <code>2.02</code> lẫn <code>2.03</code>, giữ nguyên toàn bộ thông số riêng của máy).<br/>
+        • Kho công khai trên GitHub không đính kèm file hệ thống trích từ Sony. Nếu máy bạn bị hỏng/mất hẳn <code>kemco.txt</code>, hãy truyền bản sao lưu riêng của bạn bằng tham số <code>--kemco-orig duong_dan_file</code> (hoặc khôi phục nguyên phân vùng <code>nflasha2</code> từ full backup).
+      </div>
+      <ul class="check-list">
+        <li><input type="checkbox" /> <span><strong>1A. Mở khóa Stage 1 (đang nối chuỗi <code>Máy tính → Pico → 24P → ZV-E10</code>):</strong> Chạy lệnh dưới và nhìn <strong>đèn đỏ dưới đáy máy ảnh</strong>. Thấy đèn sáng <strong>1 nhịp dài (~0.4s) rồi chớp đều mỗi 2 giây 1 cái</strong> → <strong>rút ngay đầu 24P, cắm cáp USB-C thường từ máy tính vào ZV-E10 trong 25 giây!</strong></span></li>
+      </ul>
+      <div class="cmd-box">
+        <span class="os-cmd"
+          data-mac="./.venv/bin/python scripts/inject_stage1.py"
+          data-win=".\.venv\Scripts\python.exe scripts/inject_stage1.py"></span>
+        <button class="copy-btn" onclick="copyFromBox(this)">Sao chép</button>
+      </div>
+      <ul class="check-list">
+        <li><input type="checkbox" /> <span><strong>1B. Khôi phục <code>nflasha2</code> về zin (ngay sau khi cắm cáp USB-C thường):</strong> Chạy lệnh dưới và chờ ~40 giây tới thông báo <code>HOÀN TẤT!</code>. Nếu màn hình chưa tự lên ngay, rút cáp, tháo pin 5 giây rồi lắp lại bật <code>ON</code>.</span></li>
+      </ul>
+      <div class="cmd-box">
+        <span class="os-cmd"
+          data-mac="./.venv/bin/python scripts/recover_nflasha2.py"
+          data-win=".\.venv\Scripts\python.exe scripts/recover_nflasha2.py"></span>
+        <button class="copy-btn" onclick="copyFromBox(this)">Sao chép</button>
+      </div>
+
+      <h3>🔍 Trường hợp 2: Đã sửa <code>nflasha2</code> mà máy vẫn không lên, hoặc brick không rõ nguyên nhân → Chẩn đoán &amp; Sao lưu chỉ đọc</h3>
+      <p>Kích lại Stage 1 ở bước 1A → đổi cáp sang máy tính → chạy lệnh chẩn đoán 100% chỉ đọc (xuất <code>diagnosis_report.txt</code> đọc bảng phân vùng, log plugin trong <code>nflasha11</code>, <code>nflasha2</code>, <code>nflasha10</code> và đầu <code>WBI1</code> của <code>nflasha5</code>):</p>
+      <div class="cmd-box">
+        <span class="os-cmd"
+          data-mac="./.venv/bin/python scripts/diagnose_and_backup.py"
+          data-win=".\.venv\Scripts\python.exe scripts/diagnose_and_backup.py"></span>
+        <button class="copy-btn" onclick="copyFromBox(this)">Sao chép</button>
+      </div>
+      <p>Hoặc sao lưu nguyên vẹn toàn bộ các phân vùng trọng yếu (<code>nflasha2,3,5,7,10,11</code>; dùng <code>--mode all-16</code> nếu muốn rút hết 16 phân vùng + <code>B0/B1</code> kèm <code>SHA256SUMS</code> và <code>partition-layout.json</code>):</p>
+      <div class="cmd-box">
+        <span class="os-cmd"
+          data-mac="./.venv/bin/python scripts/backup_fastboot.py --mode critical"
+          data-win=".\.venv\Scripts\python.exe scripts/backup_fastboot.py --mode critical"></span>
+        <button class="copy-btn" onclick="copyFromBox(this)">Sao chép</button>
+      </div>
+
+      <h3>🛠️ Trường hợp 3: Brick nặng hỏng phân vùng hệ điều hành (<code>nflasha3</code> /system, <code>nflasha5</code> WBI1, <code>nflasha7</code> /, <code>nflasha15</code> /usr...)</h3>
+      <p><strong>Nhánh 3A — ĐÃ CÓ bản backup toàn ổ (tạo lúc máy còn sống kèm <code>offline-verification.json</code>):</strong><br/>
+      1) Chạy <code>backup_compare.py</code> (chỉ đọc) để xem chính xác phân vùng nào bị sai khác (<code>DIFF</code>) so với lúc máy còn sống:<br/>
+      <em>(Lưu ý: <code>restore_rescue.py</code> của tác giả cần cài thêm lệnh <code>fastboot</code> ngoài hệ thống; nếu không muốn cài thêm thì cắt file <code>.bin</code> rồi dùng thẳng lệnh <code>flash_partition.py</code> ở Nhánh 3B).</em></p>
+      <div class="cmd-box">
+        <span class="os-cmd"
+          data-mac="./.venv/bin/python toolkit_fastboot/host/backup_compare.py --backup-dir DUONG_DAN_BACKUP"
+          data-win=".\.venv\Scripts\python.exe toolkit_fastboot\host\backup_compare.py --backup-dir DUONG_DAN_BACKUP"></span>
+        <button class="copy-btn" onclick="copyFromBox(this)">Sao chép</button>
+      </div>
+      <p><strong>Nhánh 3B — Nạp trực tiếp 1 phân vùng sạch bất kỳ trong 16 phân vùng người dùng (chạy ngay không cần cài thêm <code>fastboot</code> CLI):</strong><br/>
+      Yêu cầu file ảnh <code>.bin</code> sạch lấy từ <strong>ĐÚNG ĐỜI MÁY ZV-E10 và CÙNG ĐÚNG PHIÊN BẢN FIRMWARE</strong> (<code>2.02</code> hoặc <code>2.03</code> — tuyệt đối không nạp lẫn firmware khác đời!):</p>
+      <div class="cmd-box">
+        <span class="os-cmd"
+          data-mac="./.venv/bin/python scripts/flash_partition.py --partition nflasha3 --image DUONG_DAN/nflasha3_sach.bin --reboot"
+          data-win=".\.venv\Scripts\python.exe scripts/flash_partition.py --partition nflasha3 --image DUONG_DAN\nflasha3_sach.bin --reboot"></span>
+        <button class="copy-btn" onclick="copyFromBox(this)">Sao chép</button>
+      </div>
+
+      <h3>🔋 Trường hợp 4 (Phương pháp Cold-Boot dự phòng khi chân Reset <code>D+</code> không ăn)</h3>
+      <p>Nếu máy ảnh bị treo cứng ở trạng thái không ăn xung Reset từ <code>GP27 → 470Ω → D+</code> (còn gọi là cách <em>legacy cold-boot</em> trong tài liệu gốc): bạn giữ nguyên mạch Pico + 24P đang cắm vào máy ảnh (<strong>tháo sẵn pin ra ngoài</strong>), chạy lệnh kích không xung Reset dưới đây trong 25 giây, <strong>rồi lắp viên pin vào máy ảnh ngay lúc máy tính đang bơm gói</strong> để BootROM tự bắt sóng UART lúc vừa cấp nguồn!</p>
+      <div class="cmd-box">
+        <span class="os-cmd"
+          data-mac="./.venv/bin/python scripts/inject_stage1.py --no-reset --duration 25"
+          data-win=".\.venv\Scripts\python.exe scripts/inject_stage1.py --no-reset --duration 25"></span>
+        <button class="copy-btn" onclick="copyFromBox(this)">Sao chép</button>
+      </div>
+
+      <h3>↩️ Trường hợp 5: Hoàn tác <code>nflasha2</code> về bản sao lưu trước đó (nếu cần)</h3>
+      <div class="cmd-box">
+        <span class="os-cmd"
+          data-mac="./.venv/bin/python scripts/rollback_nflasha2.py --image backups/nflasha2_before_fix_TEN_FILE.bin"
+          data-win=".\.venv\Scripts\python.exe scripts/rollback_nflasha2.py --image backups\nflasha2_before_fix_TEN_FILE.bin"></span>
+        <button class="copy-btn" onclick="copyFromBox(this)">Sao chép</button>
+      </div>
+
+      <h3>🟡 Trường hợp 6 (Cứu KHÔNG cần Pico nếu Linux vẫn còn sống — thấy <code>054C:0D95</code> trên USB)</h3>
+      <p>Nếu cắm cáp USB-C thường vào máy tính mà vẫn thấy thiết bị Sony <strong><code>054C:0D95</code></strong> (tức nhân Linux chưa chết):</p>
+      <ul class="check-list">
+        <li><input type="checkbox" /> <span>Thử tạo một file trống tên <strong><code>ZVP_OFF</code></strong> ngoài cùng thẻ nhớ SD rồi cắm lại vào máy ảnh để tắt plugin tạm thời.</span></li>
+        <li><input type="checkbox" /> <span>Hoặc dùng nhánh <code>linux/</code> trên GitHub gốc của tác giả (<a href="https://github.com/dino2048/zv-e10-toolkit/tree/main/linux" target="_blank" rel="noreferrer">dino2048/zv-e10-toolkit/linux</a>) để mở root shell sửa file / sao lưu raw 2 lượt toàn bộ eMMC (khoảng 1.8 GB) làm bảo hiểm cho tương lai.</span></li>
+      </ul>
+
+      <div class="alert-danger">
+        <strong>🔴 Ranh giới vật lý — Những thứ TUYỆT ĐỐI KHÔNG LÀM &amp; khi nào phải mang ra thợ phần cứng:</strong><br/>
+        1) <strong>KHÔNG BAO GIỜ</strong> nạp đè <code>nflashaB0</code> (<code>boot0</code>), <code>nflashaB1</code> (<code>boot1</code>), và <strong>không chép lẫn</strong> các phân vùng hiệu chuẩn/serial (<code>nflasha1, 4, 6, 10, 11, 12, 13, 16, 17, 18, 23</code>) từ máy khác sang máy mình.<br/>
+        2) Nếu máy mất nguồn hoàn toàn, đã thử đủ 4 chân <code>GND</code> + lật mặt 24P mà BootROM không phản hồi, hoặc Stage 2 báo lỗi <code>oem emmc-init</code> (chết vật lý chip nhớ eMMC / chết SoC / hỏng <code>boot0-boot1</code>) thì giải pháp USB/Pico không xử lý được — phải mang ra thợ chuyên sâu câu dây chip eMMC trực tiếp hoặc thay main.
+      </div>
+    </div>
+
+    <!-- GIAI ĐOẠN 5: XỬ LÝ LỖI NHANH -->
+    <div class="card">
+      <h2>Giai đoạn 5: Hỏi đáp &amp; Xử lý nhanh các tình huống hay gặp</h2>
+      <table>
+        <thead>
+          <tr><th>Hiện tượng gặp phải</th><th>Nguyên nhân hay gặp nhất</th><th>Cách xử lý ngay</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Chạy <code>inject_stage1.py</code> báo không thấy Pico</strong></td>
+            <td>Cáp USB-C chỉ là cáp sạc (không có dây data), hoặc Pico chưa nạp <code>.uf2</code> / đang ở chế độ <code>RPI-RP2</code></td>
+            <td>Thay cáp USB-C truyền dữ liệu; nạp lại <code>firmware/zve10_pico_od_reset.uf2</code>; trên Windows xem cổng <code>COMx</code> trong Device Manager rồi truyền <code>--port COMx</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Đèn đỏ đáy máy ảnh chỉ chớp 1 cái rồi tắt im, hoặc <code>test_pico_reset.py</code> báo <code>level=0</code></strong></td>
+            <td>Lỏng chân trên Breadboard, cắm ngược chiều đầu <code>24P</code>, nhầm chân <code>SGND</code>, hoặc chân <code>GND</code> trên bo 24P không thông nhau</td>
+            <td>Chạy <code>test_pico_reset.py</code>; đổi dây đen <code>GND</code> lần lượt qua 4 chân <code>A1, A12, B1, B12</code> (tránh <code>SGND</code>); rút đầu 24P lật ngược 180° cắm lại; kiểm tra pin đầy &amp; công tắc máy ảnh đã gạt <code>ON</code>.</td>
+          </tr>
+          <tr>
+            <td><strong><code>recover_nflasha2.py</code> chờ mãi rồi báo hết 60s không thấy Fastboot <code>18D1:4EE0</code></strong></td>
+            <td>Đổi cáp quá 25 giây sau khi đèn đỏ chớp đều, hoặc trên Windows chưa cài driver Zadig cho <code>18D1:4EE0</code></td>
+            <td>Kích lại <code>inject_stage1.py</code> và đổi cáp nhanh hơn trong 25 giây; trên Windows dùng Zadig cài <code>libusbK</code> / <code>WinUSB</code> cho <code>18D1:4EE0</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Đã khôi phục <code>nflasha2</code> xong nhưng tắt bật lại máy mới chạy hoặc màn hình chưa sáng</strong></td>
+            <td>Cần rút cáp, tháo lắp pin xả nguồn nhẹ hoặc máy đang hỏng ở phân vùng khác ngoài <code>nflasha2</code></td>
+            <td>Tháo pin 5 giây → lắp lại → bật <code>ON</code>. Nếu vẫn không lên, kích Stage 1 rồi chạy <code>scripts/diagnose_and_backup.py</code> để đọc log bệnh chi tiết.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="font-size:13.5px; color:var(--muted); margin-top:12px;">
+        <strong>Ghi chú cộng đồng:</strong> Nếu bạn cần trao đổi hoặc chia sẻ thêm kinh nghiệm cứu Sony ZV-E10 từ bản Tiếng Việt này, liên hệ tác giả tổng hợp bản Tiếng Việt: <strong>Ha Quang Hung</strong> (<a href="https://facebook.com/b0ydjk3" target="_blank" rel="noreferrer">https://facebook.com/b0ydjk3</a>) và nhớ tham khảo/đóng góp lại cho tác giả gốc <a href="https://github.com/dino2048/zv-e10-toolkit" target="_blank" rel="noreferrer">dino2048/zv-e10-toolkit</a>.
+      </p>
+    </div>
+
+    <!-- GIAI ĐOẠN 6: NHỜ AI AGENT HỖ TRỢ -->
+    <div class="card">
+      <h2>🤖 Dành cho người không rành kỹ thuật: Cách nhờ AI Agent thao tác hộ an toàn</h2>
+      <p>Nếu bạn gặp lỗi lạ hoặc ngại tự gõ lệnh, trong thư mục dự án đã chuẩn bị sẵn file <strong><code>AGENTS.md</code></strong> ghi chặt mọi quy tắc an toàn cho AI (không tự chế lệnh sai, không ghi đè vùng nguy hiểm <code>boot0/boot1</code>, kiểm tra dây &amp; backup trước khi sửa).</p>
+      <p>Bạn chỉ cần mở thư mục <code>ZVE10-Pico-Recovery-Kit</code> trong ứng dụng AI Agent bạn dùng (Antigravity, Cursor, Claude Code, Codex...), sau đó sao chép và gửi đoạn tin nhắn mẫu dưới đây:</p>
+      <div class="cmd-box">
+        <span id="ai-prompt-box">Hãy đọc kỹ file AGENTS.md, README.md và 00_DOC_FILE_NAY_TRUOC.html trong thư mục này trước khi chạy bất kỳ lệnh nào.
+Máy mình là Sony ZV-E10 bị brick (mô tả tình trạng: [đen màn hình / đèn đỏ chớp...]), mình đang dùng [macOS / Windows] và KHÔNG biết về mạch điện hay code.
+Hãy dẫn mình làm từng bước chậm rãi theo đúng cây quyết định trong AGENTS.md:
+1. Kiểm tra ảnh chụp dây cắm của mình trước khi cắm vào máy ảnh;
+2. Chạy scripts/test_pico_reset.py kiểm tra an toàn (0% ghi bộ nhớ) trước;
+3. Nếu mình gõ sai hoặc lỗi gì, đọc lỗi thật trên màn hình để hướng dẫn chứ không đoán mò hay tự sửa code khi chưa chạy --self-test.</span>
+        <button class="copy-btn" onclick="copyFromBox(this)">Sao chép Prompt</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function setOS(os) {
+      document.body.classList.remove("os-mac", "os-win");
+      document.body.classList.add(os === "win" ? "os-win" : "os-mac");
+      document.getElementById("os-mac-btn").classList.toggle("active", os !== "win");
+      document.getElementById("os-win-btn").classList.toggle("active", os === "win");
+      document.querySelectorAll(".os-cmd").forEach((el) => {
+        const val = os === "win" ? el.getAttribute("data-win") : el.getAttribute("data-mac");
+        if (val) el.textContent = val;
+      });
+    }
+
+    function copyFromBox(btn) {
+      const span = btn.parentElement.querySelector("span");
+      const text = span.innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        const old = btn.innerText;
+        btn.innerText = "✅ Đã chép!";
+        setTimeout(() => { btn.innerText = old; }, 1600);
+      });
+    }
+
+    const STEPS = [
+      { id: 0, short: "0. Giữ nguyên Pico", need: "Đặt Pico vào giữa bảng trắng, xoay ngang sang trái 90°!", doText: "Đầu USB-C Pico quay sang BÊN TRÁI (cột 1 bên trái → 30 bên phải). Nửa Trên có chữ j-i-h-g-f (chân trên Pico cắm hàng g, chừa 3 lỗ h-i-j phía trên); Nửa Dưới có chữ e-d-c-b-a (chân dưới Pico cắm hàng b)." },
+      { id: 1, short: "1. Bắc nguồn trái", need: "2 sợi dây Đực – Đực ngắn (Đỏ + Nâu ở góc trên bên trái)", doText: "① Dây Đỏ ngắn: lỗ 1h (ngay sát trên chân 1 Pico) → Hàng ngang vạch Đỏ (+). ② Dây Nâu ngắn: lỗ 3h (ngay sát trên chân 3 Pico) → Hàng ngang vạch Xanh (-) mép trên cùng." },
+      { id: 2, short: "2. Nguồn & Mát USB", need: "2 sợi dây Đực – Cái (Đỏ + Đen ở góc trên bên phải)", doText: "① Dây Đỏ: Hàng ngang vạch Đỏ (+) cột 23 → chụp Chân 9 Hàng Trước (VCC). ② Dây Đen: Hàng ngang vạch Xanh (-) cột 22 → chụp Chân 1 Hàng Trước (GND — tránh SGND!)." },
+      { id: 3, short: "3. Trở 5.1kΩ (CC)", need: "1 điện trở 5.1kΩ + 2 dây Đực – Cái (Xanh dương + Xanh lá tại Cột 28)", doText: "① Điện trở 5.1kΩ (~1cm): lỗ 28i → thẳng lên Hàng ngang vạch Xanh (-) trên đầu cột 28. ② Dây Xanh dương: lỗ 28h → chụp Chân 8 Hàng Trước (A5). ③ Dây Xanh lá: lỗ 28g → chụp Chân 5 Hàng Sau (B5)." },
+      { id: 4, short: "4. Trở 470Ω (D+)", need: "1 dây Đực – Đực (Cam) + 1 điện trở 470Ω + 1 dây Đực – Cái (Trắng)", doText: "① Dây Cam (Đực–Đực): lỗ 9h (trên chân GP27) → vòng xuống NỬA DƯỚI cắm lỗ 22d. ② Điện trở 470Ω bắc ngang từ lỗ 22b sang 25b! ③ Dây Trắng (Đực–Cái): lỗ 25d → chụp Chân 7 Hàng Trước (D+)." },
+      { id: 5, short: "5. Dây D- (Nâu)", need: "1 sợi dây Đực – Cái (Nâu, nối thẳng không cần trở)", doText: "Đầu Đực cắm lỗ 7h (ngay sát trên chân GP28 của Pico) → đầu Cái chụp thẳng vào Chân số 6 Hàng Trước (D-) của mạch JCD Type-C." },
+      { id: 6, short: "Xem toàn bộ 1:1", need: "Kiểm tra chéo từng vị trí trước khi cắm máy ảnh!", doText: "Nửa trên lưng Pico dùng 4 lỗ hàng h (1h, 3h, 7h, 9h); góc trên phải dùng Cột 28 (28i, 28h, 28g); góc dưới phải dùng Cột 22 & 25 (22d, 22b → 25b, 25d). Mạch JCD: Hàng Trước cắm Chân 1 + cụm 6-7-8-9; Hàng Sau chỉ cắm Chân 5 (B5)." }
+    ];
+
+    const bbX = (col) => 38 + (col - 1) * 16;
+    const RAIL_NEG_Y = 28, RAIL_POS_Y = 44;
+    const ROW_ORDER = ["j", "i", "h", "g", "f", "e", "d", "c", "b", "a"];
+    const ROW_Y = { j: 76, i: 91, h: 106, g: 121, f: 136, e: 174, d: 189, c: 204, b: 219, a: 234 };
+    const jcdPinX = (pin) => 580 + (pin - 1) * 22;
+    const JCD_BACK_Y = 104, JCD_FRONT_Y = 146;
+    const FRONT_LABELS = ["GND","A11","A10","VCC","A8","D-","D+","A5","VCC","A3","A2","GND","SGND"];
+    let currentStep = 6;
+
+    function wireCurve(x1, y1, x2, y2, lift = -28) {
+      return `M ${x1} ${y1} Q ${(x1 + x2) / 2} ${Math.min(y1, y2) + lift} ${x2} ${y2}`;
+    }
+
+    function drawShortResistor(x1, y1, x2, y2, label, pinColor, opacity) {
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      const angle = Math.atan2(y2 - y1, x2 - x1) * (180 / Math.PI);
+      const isVert = Math.abs(y2 - y1) > Math.abs(x2 - x1);
+      const lx = isVert ? mx + 26 : mx, ly = isVert ? my + 3 : my - 13;
+      return `
+        <g opacity="${opacity}">
+          <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#94a3b8" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="${x1}" cy="${y1}" r="3.4" fill="${pinColor}"/><circle cx="${x2}" cy="${y2}" r="3.4" fill="${pinColor}"/>
+          <g transform="translate(${mx},${my}) rotate(${angle})">
+            <rect x="-14" y="-6" width="28" height="12" rx="3.8" fill="#38bdf8" stroke="#0369a1" stroke-width="1.4"/>
+            <line x1="-6.5" y1="-6" x2="-6.5" y2="6" stroke="#7c2d12" stroke-width="2"/>
+            <line x1="0" y1="-6" x2="0" y2="6" stroke="#1e293b" stroke-width="2"/>
+            <line x1="6.5" y1="-6" x2="6.5" y2="6" stroke="#b91c1c" stroke-width="2"/>
+          </g>
+          <rect x="${lx - 21}" y="${ly - 10}" width="42" height="14" rx="3" fill="#0f172a" opacity="0.9"/>
+          <text x="${lx}" y="${ly}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#f8fafc">${label}</text>
+        </g>`;
+    }
+
+    function pulseTarget(x, y, color) {
+      return `<circle cx="${x}" cy="${y}" r="5.2" fill="none" stroke="${color}" stroke-width="2.4"/><circle class="target-pulse" cx="${x}" cy="${y}" r="6" fill="none" stroke="${color}"/>`;
+    }
+
+    function updateUI() {
+      document.getElementById("step-tabs").innerHTML = STEPS.map((s, idx) =>
+        `<button type="button" class="tab-btn ${idx === currentStep ? 'active' : ''}" onclick="setStep(${idx})">${s.short}</button>`
+      ).join("");
+      document.getElementById("btn-prev").disabled = currentStep === 0;
+      document.getElementById("btn-next").disabled = currentStep === STEPS.length - 1;
+      const s = STEPS[currentStep];
+      document.getElementById("step-banner").innerHTML = `<div><strong>${s.short}:</strong> <u>${s.need}</u></div><div style="margin-top:4px;">${s.doText}</div>`;
+
+      let out = [];
+      out.push(`
+        <rect x="12" y="8" width="522" height="268" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+        <line x1="32" y1="19" x2="510" y2="19" stroke="#0284c7" stroke-width="2"/><text x="20" y="32" font-size="13" font-weight="900" fill="#0284c7">-</text>
+        <line x1="32" y1="53" x2="510" y2="53" stroke="#ef4444" stroke-width="2"/><text x="19" y="48" font-size="12" font-weight="900" fill="#ef4444">+</text>
+        <rect x="14" y="148" width="518" height="14" fill="#e2e8f0"/>
+        <text x="24" y="268" font-size="11.5" font-weight="800" fill="#334155">BREADBOARD 400 LỖ (Xoay ngang sang trái 90°: trên j→f, dưới e→a)</text>
+      `);
+      for (let c = 1; c <= 30; c++) {
+        if (c % 6 === 0) continue;
+        out.push(`<circle cx="${bbX(c)}" cy="${RAIL_NEG_Y}" r="2.5" fill="#334155"/><circle cx="${bbX(c)}" cy="${RAIL_POS_Y}" r="2.5" fill="#334155"/>`);
+      }
+      ROW_ORDER.forEach((r) => {
+        out.push(`<text x="23" y="${ROW_Y[r] + 3.5}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#475569">${r}</text>`);
+        out.push(`<text x="520" y="${ROW_Y[r] + 3.5}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#475569">${r}</text>`);
+      });
+      const keyCols = new Set([1, 3, 7, 9, 20, 22, 25, 28, 30]);
+      for (let c = 1; c <= 30; c++) {
+        const x = bbX(c), isKey = keyCols.has(c);
+        if (isKey || c % 5 === 0) {
+          out.push(`<text x="${x}" y="66" text-anchor="middle" font-size="10.5" font-weight="${isKey ? 800 : 500}" fill="${isKey ? '#0f172a' : '#94a3b8'}">${c}</text>`);
+          if (c >= 20 || c === 1) out.push(`<text x="${x}" y="250" text-anchor="middle" font-size="10.5" font-weight="${isKey ? 800 : 500}" fill="${isKey ? '#0f172a' : '#94a3b8'}">${c}</text>`);
+        }
+        ROW_ORDER.forEach((r) => out.push(`<circle cx="${x}" cy="${ROW_Y[r]}" r="2.4" fill="#475569"/>`));
+      }
+
+      const picoStroke = currentStep === 0 ? "#10b981" : "#065f46";
+      out.push(`
+        <g>
+          <rect x="${bbX(1) - 6}" y="${ROW_Y.g - 5}" width="${bbX(20) - bbX(1) + 12}" height="${ROW_Y.b - ROW_Y.g + 10}" rx="4" fill="#059669" stroke="${picoStroke}" stroke-width="${currentStep === 0 ? 3 : 1.6}"/>
+          ${Array.from({ length: 20 }, (_, i) => {
+            const px = bbX(i + 1);
+            return `<circle cx="${px}" cy="${ROW_Y.g}" r="2.7" fill="#e2e8f0" stroke="#475569" stroke-width="0.7"/>
+                    <circle cx="${px}" cy="${ROW_Y.b}" r="2.7" fill="#e2e8f0" stroke="#475569" stroke-width="0.7"/>`;
+          }).join("")}
+          <rect x="${bbX(1) - 15}" y="${(ROW_Y.g + ROW_Y.b) / 2 - 17}" width="18" height="34" rx="2.5" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
+          <text x="${bbX(1) - 6}" y="${(ROW_Y.g + ROW_Y.b) / 2 + 3}" text-anchor="middle" font-size="8.5" font-weight="800" fill="#0f172a">USB</text>
+          <text x="${bbX(2)}" y="${ROW_Y.g + 13}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#bbf7d0">39</text>
+          <rect x="${bbX(4) - 2}" y="${ROW_Y.b - 25}" width="18" height="14" rx="3" fill="#f8fafc" stroke="#334155" stroke-width="1.2"/>
+          <circle cx="${bbX(4) + 7}" cy="${ROW_Y.b - 18}" r="3.5" fill="#e2e8f0" stroke="#64748b"/>
+          <text x="${bbX(4) + 7}" y="${ROW_Y.b - 28}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#ecfdf5">BOOTSEL</text>
+          <rect x="${bbX(9) - 2}" y="${(ROW_Y.g + ROW_Y.b) / 2 - 15}" width="30" height="30" rx="2" fill="#1e293b"/>
+          <text x="${bbX(15)}" y="${(ROW_Y.g + ROW_Y.b) / 2 + 12}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">Raspberry Pi Pico</text>
+          <text x="${bbX(1)}" y="${ROW_Y.g + 13}" text-anchor="middle" font-size="9" font-weight="800" fill="#fde047">5V</text>
+          <text x="${bbX(3)}" y="${ROW_Y.g + 13}" text-anchor="middle" font-size="9" font-weight="800" fill="#fde047">GND</text>
+          <text x="${bbX(7)}" y="${ROW_Y.g + 13}" text-anchor="middle" font-size="9" font-weight="800" fill="#fde047">GP28</text>
+          <text x="${bbX(9)}" y="${ROW_Y.g + 13}" text-anchor="middle" font-size="9" font-weight="800" fill="#fde047">GP27</text>
+        </g>
+        <g>
+          <text x="712" y="30" text-anchor="middle" font-size="12" font-weight="800" fill="#059669">MẠCH JCD TYPE-C ĐỰC (ĐỂ CẠNH PHẢI BẢNG)</text>
+          <text x="712" y="45" text-anchor="middle" font-size="11" fill="#64748b">Cầm mặt chữ TYPE-C 公头 ngửa lên, đầu sắt hướng xuống</text>
+          <rect x="558" y="62" width="308" height="142" rx="8" fill="#15803d" stroke="#14532d" stroke-width="2"/>
+          <text x="712" y="78" text-anchor="middle" font-size="11" font-weight="700" fill="#bbf7d0">HÀNG SAU (Chỉ cắm Chân số 5 = B5)</text>
+          <rect x="568" y="94" width="288" height="20" rx="3" fill="#1e293b"/>
+          <rect x="568" y="136" width="288" height="20" rx="3" fill="#1e293b"/>
+          <text x="712" y="193" text-anchor="middle" font-size="11.5" font-weight="800" fill="#dcfce7">TYPE-C 公头 (HÀNG TRƯỚC: Chân 1 và cụm 6-7-8-9)</text>
+          <rect x="678" y="202" width="68" height="46" rx="7" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+          <rect x="686" y="240" width="52" height="6" rx="3" fill="#334155"/>
+          <text x="712" y="227" text-anchor="middle" font-size="11" font-weight="800" fill="#1e293b">ĐẦU ĐỰC</text>
+          <text x="712" y="266" text-anchor="middle" font-size="11" font-weight="700" fill="#ef4444">⬇ Cắm vào máy ảnh ZV-E10</text>
+        </g>
+      `);
+
+      const usedFront = new Set([1, 6, 7, 8, 9]);
+      for (let p = 1; p <= 13; p++) {
+        const px = jcdPinX(p), isB5 = p === 5, isFrontUsed = usedFront.has(p);
+        out.push(`
+          <text x="${px}" y="90" text-anchor="middle" font-size="10.5" font-weight="${isB5 ? 800 : 500}" fill="${isB5 ? '#fde047' : '#cbd5e1'}">${p}</text>
+          <rect x="${px - 3.5}" y="${JCD_BACK_Y - 3.5}" width="7" height="7" rx="1.2" fill="${isB5 ? '#fde047' : '#e2e8f0'}"/>
+          ${isB5 ? `<text x="${px}" y="125" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fde047">B5</text>` : ''}
+          <rect x="${px - 3.5}" y="${JCD_FRONT_Y - 3.5}" width="7" height="7" rx="1.2" fill="${isFrontUsed ? '#fde047' : '#e2e8f0'}"/>
+          <text x="${px}" y="168" text-anchor="middle" font-size="9.5" font-weight="${isFrontUsed ? 800 : 500}" fill="${isFrontUsed ? '#fef08a' : '#bbf7d0'}">${FRONT_LABELS[p - 1]}</text>
+          <text x="${px}" y="179" text-anchor="middle" font-size="10" font-weight="${isFrontUsed ? 800 : 400}" fill="${isFrontUsed ? '#ffffff' : '#86efac'}">(${p})</text>
+        `);
+      }
+
+      const stepVis = (n) => currentStep === 6 ? 0.96 : (currentStep === n ? 1.0 : (currentStep > n ? 0.25 : 0));
+      const o1 = stepVis(1);
+      if (o1 > 0) out.push(`<g opacity="${o1}">
+        <path d="${wireCurve(bbX(1), ROW_Y.h, bbX(2), RAIL_POS_Y, -16)}" fill="none" stroke="#ef4444" stroke-width="3.6" stroke-linecap="round"/>
+        <circle cx="${bbX(1)}" cy="${ROW_Y.h}" r="3.8" fill="#b91c1c"/><circle cx="${bbX(2)}" cy="${RAIL_POS_Y}" r="3.8" fill="#b91c1c"/>
+        <path d="${wireCurve(bbX(3), ROW_Y.h, bbX(4), RAIL_NEG_Y, -16)}" fill="none" stroke="#92400e" stroke-width="3.6" stroke-linecap="round"/>
+        <circle cx="${bbX(3)}" cy="${ROW_Y.h}" r="3.8" fill="#78350f"/><circle cx="${bbX(4)}" cy="${RAIL_NEG_Y}" r="3.8" fill="#78350f"/>
+      </g>`);
+
+      const o2 = stepVis(2);
+      if (o2 > 0) out.push(`<g opacity="${o2}">
+        <path d="${wireCurve(bbX(23), RAIL_POS_Y, jcdPinX(9), JCD_FRONT_Y, -32)}" fill="none" stroke="#ef4444" stroke-width="3.4" stroke-linecap="round"/>
+        <circle cx="${bbX(23)}" cy="${RAIL_POS_Y}" r="3.8" fill="#dc2626"/>
+        <rect x="${jcdPinX(9) - 5}" y="${JCD_FRONT_Y - 5}" width="10" height="10" rx="2" fill="#dc2626" stroke="#fff" stroke-width="1.2"/>
+        <path d="${wireCurve(bbX(22), RAIL_NEG_Y, jcdPinX(1), JCD_FRONT_Y, -28)}" fill="none" stroke="#1e293b" stroke-width="3.4" stroke-linecap="round"/>
+        <circle cx="${bbX(22)}" cy="${RAIL_NEG_Y}" r="3.8" fill="#0f172a"/>
+        <rect x="${jcdPinX(1) - 5}" y="${JCD_FRONT_Y - 5}" width="10" height="10" rx="2" fill="#0f172a" stroke="#fff" stroke-width="1.2"/>
+      </g>`);
+
+      const o3 = stepVis(3);
+      if (o3 > 0) {
+        out.push(drawShortResistor(bbX(28), ROW_Y.i, bbX(28), RAIL_NEG_Y, "5.1kΩ", "#0284c7", o3));
+        out.push(`<g opacity="${o3}">
+          <path d="${wireCurve(bbX(28), ROW_Y.h, jcdPinX(8), JCD_FRONT_Y, -24)}" fill="none" stroke="#2563eb" stroke-width="3.3" stroke-linecap="round"/>
+          <circle cx="${bbX(28)}" cy="${ROW_Y.h}" r="3.8" fill="#1d4ed8"/>
+          <rect x="${jcdPinX(8) - 5}" y="${JCD_FRONT_Y - 5}" width="10" height="10" rx="2" fill="#1d4ed8" stroke="#fff" stroke-width="1.2"/>
+          <path d="${wireCurve(bbX(28), ROW_Y.g, jcdPinX(5), JCD_BACK_Y, -26)}" fill="none" stroke="#16a34a" stroke-width="3.3" stroke-linecap="round"/>
+          <circle cx="${bbX(28)}" cy="${ROW_Y.g}" r="3.8" fill="#15803d"/>
+          <rect x="${jcdPinX(5) - 5}" y="${JCD_BACK_Y - 5}" width="10" height="10" rx="2" fill="#15803d" stroke="#fff" stroke-width="1.2"/>
+        </g>`);
+      }
+
+      const o4 = stepVis(4);
+      if (o4 > 0) {
+        out.push(`<g opacity="${o4}">
+          <path d="M ${bbX(9)} ${ROW_Y.h} C ${bbX(12)} 190, ${bbX(19)} 200, ${bbX(22)} ${ROW_Y.d}" fill="none" stroke="#f97316" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="${bbX(9)}" cy="${ROW_Y.h}" r="3.8" fill="#ea580c"/><circle cx="${bbX(22)}" cy="${ROW_Y.d}" r="3.8" fill="#ea580c"/>
+        </g>`);
+        out.push(drawShortResistor(bbX(22), ROW_Y.b, bbX(25), ROW_Y.b, "470Ω", "#ea580c", o4));
+        out.push(`<g opacity="${o4}">
+          <path d="M ${bbX(25)} ${ROW_Y.d} Q 545 190 ${jcdPinX(7)} ${JCD_FRONT_Y}" fill="none" stroke="#64748b" stroke-width="4.4" stroke-linecap="round"/>
+          <path d="M ${bbX(25)} ${ROW_Y.d} Q 545 190 ${jcdPinX(7)} ${JCD_FRONT_Y}" fill="none" stroke="#f8fafc" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="${bbX(25)}" cy="${ROW_Y.d}" r="3.8" fill="#475569"/>
+          <rect x="${jcdPinX(7) - 5}" y="${JCD_FRONT_Y - 5}" width="10" height="10" rx="2" fill="#f8fafc" stroke="#334155" stroke-width="1.5"/>
+        </g>`);
+      }
+
+      const o5 = stepVis(5);
+      if (o5 > 0) out.push(`<g opacity="${o5}">
+        <path d="${wireCurve(bbX(7), ROW_Y.h, jcdPinX(6), JCD_FRONT_Y, -46)}" fill="none" stroke="#92400e" stroke-width="3.5" stroke-linecap="round"/>
+        <circle cx="${bbX(7)}" cy="${ROW_Y.h}" r="3.8" fill="#78350f"/>
+        <rect x="${jcdPinX(6) - 5}" y="${JCD_FRONT_Y - 5}" width="10" height="10" rx="2" fill="#78350f" stroke="#fff" stroke-width="1.2"/>
+      </g>`);
+
+      const pulses = {
+        0: [[bbX(1), ROW_Y.g, "#10b981"], [bbX(20), ROW_Y.g, "#10b981"]],
+        1: [[bbX(1), ROW_Y.h, "#ef4444"], [bbX(2), RAIL_POS_Y, "#ef4444"], [bbX(3), ROW_Y.h, "#92400e"], [bbX(4), RAIL_NEG_Y, "#0284c7"]],
+        2: [[bbX(23), RAIL_POS_Y, "#ef4444"], [jcdPinX(9), JCD_FRONT_Y, "#ef4444"], [bbX(22), RAIL_NEG_Y, "#0284c7"], [jcdPinX(1), JCD_FRONT_Y, "#fde047"]],
+        3: [[bbX(28), ROW_Y.i, "#0284c7"], [bbX(28), RAIL_NEG_Y, "#0284c7"], [jcdPinX(8), JCD_FRONT_Y, "#2563eb"], [jcdPinX(5), JCD_BACK_Y, "#16a34a"]],
+        4: [[bbX(9), ROW_Y.h, "#f97316"], [bbX(22), ROW_Y.d, "#f97316"], [bbX(25), ROW_Y.b, "#f97316"], [jcdPinX(7), JCD_FRONT_Y, "#f97316"]],
+        5: [[bbX(7), ROW_Y.h, "#92400e"], [jcdPinX(6), JCD_FRONT_Y, "#92400e"]],
+        6: []
+      };
+      (pulses[currentStep] || []).forEach(([px, py, col]) => out.push(pulseTarget(px, py, col)));
+      document.getElementById("wiring-svg").innerHTML = out.join("");
+    }
+
+    function setStep(idx) { currentStep = idx; updateUI(); }
+    document.getElementById("btn-prev").addEventListener("click", () => { if (currentStep > 0) { currentStep--; updateUI(); } });
+    document.getElementById("btn-next").addEventListener("click", () => { if (currentStep < STEPS.length - 1) { currentStep++; updateUI(); } });
+    setOS(navigator.platform.toLowerCase().includes("win") ? "win" : "mac");
+    updateUI();
+  </script>
+</body>
+</html>
